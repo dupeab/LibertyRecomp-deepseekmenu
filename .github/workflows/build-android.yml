@@ -67,3 +67,4 @@ jobs:
           name: LibertyRecomp-Trainer-Android
           path: os/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+# Rebuild Android APK
