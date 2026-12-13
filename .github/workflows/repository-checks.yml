@@ -72,7 +72,7 @@ jobs:
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
       - name: Install macOS prerequisites
         if: runner.os == 'macOS'
-        run: brew install llvm pkg-config openssl@3 vulkan-loader
+        run: brew install llvm pkg-config openssl@3 vulkan-loader spirv-cross
       - name: Select the Windows C++ development environment
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
