@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "glue/rexglue-sdk-main/src/**"
+      - "glue/rexglue-sdk-main/include/**"
       - "os/android/**"
       - '.github/workflows/build-android.yml'
 
