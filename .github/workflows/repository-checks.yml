@@ -30,6 +30,10 @@ jobs:
           python-version: '3.12'
       - name: Validate tracked paths, submodule mappings and patch pins
         run: python tools/setup_repo.py --check-metadata
+      - name: Fix Windows line endings
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf input
+
       - name: Exercise clone, pull, migration and recovery with local test remotes
         run: python tools/test_setup_repo.py
 
