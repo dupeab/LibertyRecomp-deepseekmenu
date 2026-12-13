@@ -1,3 +1,6 @@
+#if defined(LIBERTY_STORY_TRAINER)
+#include "story_menu.h"
+#endif
 #include "context_touch_renderer.h"
 
 #include <algorithm>
@@ -98,6 +101,10 @@ const ImDrawData* ContextTouchRenderer::Draw(uint32_t physical_width, uint32_t p
     if (!rex::input::GetTouchPresentationState(&presentation) || !presentation.valid ||
         presentation.logical_width <= 0.0f || presentation.logical_height <= 0.0f) return nullptr;
     const auto snapshot = gta4::input::GetContextTouchDrawableOverlaySnapshot();
+#if defined(LIBERTY_STORY_TRAINER)
+    if (!snapshot.visible || snapshot.layout.viewport.generation != presentation.generation)
+        gta4::story::DrawMenu(draw_, font_, 0, 0, false);
+#endif
     if (!snapshot.visible) return nullptr;
     if (snapshot.layout.viewport.generation != presentation.generation) return nullptr;
 
@@ -109,6 +116,9 @@ const ImDrawData* ContextTouchRenderer::Draw(uint32_t physical_width, uint32_t p
     draw_.PushTextureID(atlas_.TexID);
     gta4::input::DrawContextTouchOverlay(&draw_, &font_, shared_.FontSize,
                                         snapshot, width, height, &ResolveIcon, this);
+#if defined(LIBERTY_STORY_TRAINER)
+    gta4::story::DrawMenu(draw_, font_, width, height, true);
+#endif
     draw_.PopTextureID();
     draw_.PopClipRect();
     draw_._PopUnusedDrawCmd();

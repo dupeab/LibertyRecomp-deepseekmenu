@@ -1,3 +1,6 @@
+#if defined(LIBERTY_STORY_TRAINER)
+#include "story_menu.h"
+#endif
 #include "context_touch_host.h"
 
 #include <algorithm>
@@ -373,6 +376,11 @@ void PumpSDLEvents() {
         const auto phase = finger.type == SDL_EVENT_FINGER_DOWN ? Phase::kDown :
             finger.type == SDL_EVENT_FINGER_MOTION ? Phase::kMove :
             finger.type == SDL_EVENT_FINGER_UP ? Phase::kUp : Phase::kCancel;
+#if defined(LIBERTY_STORY_TRAINER)
+        if (gta4::story::Touch(finger.touchID, finger.fingerID, finger.x, finger.y,
+                              phase == Phase::kDown, phase == Phase::kUp || phase == Phase::kCancel))
+          break;
+#endif
         service.SubmitPointer(finger.touchID, finger.fingerID, phase, finger.x * pixel_width,
                               finger.y * pixel_height, finger.pressure, event.timestamp);
         break;
@@ -381,6 +389,9 @@ void PumpSDLEvents() {
         service.NotifyPhysicalInput(event.timestamp);
         break;
       case EventKind::kFocusLost:
+#if defined(LIBERTY_STORY_TRAINER)
+        gta4::story::CancelTouches();
+#endif
         service.SetFocused(false, event.timestamp);
         break;
       case EventKind::kFocusGained:

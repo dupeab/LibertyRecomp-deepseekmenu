@@ -1718,6 +1718,12 @@ if(USE_REXGLUE_RUNTIME)
             PROPERTIES COMPILE_DEFINITIONS GTA4_SONY_LEGACY_HOST)
         target_link_libraries(LibertyRecomp PRIVATE rex::input)
         target_compile_definitions(LibertyRecomp PRIVATE GTA4_SONY_LEGACY_OWNER)
+        if(ANDROID)
+            target_sources(LibertyRecomp PRIVATE "${LIBERTY_SONY_SOURCE_ROOT}/trainer.cpp")
+            set_source_files_properties("${LIBERTY_SONY_SOURCE_ROOT}/trainer.cpp"
+                PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+            target_compile_definitions(LibertyRecomp PRIVATE LIBERTY_STORY_TRAINER)
+        endif()
     endif()
 endif()
 

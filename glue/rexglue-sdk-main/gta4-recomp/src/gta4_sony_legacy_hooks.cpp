@@ -1,4 +1,7 @@
 #include "gta4_init.h"
+#if defined(LIBERTY_STORY_TRAINER)
+namespace gta4::story { void GameTick(PPCContext&, uint8_t*); }
+#endif
 #include "gta4_sony_feedback.h"
 #include "gta4_touch_coordinator.h"
 
@@ -11,6 +14,9 @@ extern "C" void sub_828CCD60(PPCContext& context, uint8_t* base) {
 #endif
   __imp__sub_828CCD60(context, base);
   GTA4_SonyEndPoll(context, base);
+#if defined(LIBERTY_STORY_TRAINER)
+  gta4::story::GameTick(context, base);
+#endif
 }
 
 extern "C" void sub_822B7DD0(PPCContext& context, uint8_t* base) {
