@@ -10,6 +10,10 @@
 
 #pragma once
 
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <type_traits>
 #include <charconv>
 #include <cstdint>
 #include <cstring>
@@ -106,6 +110,36 @@ inline T ifs(const std::string_view value, bool force_hex) {
   return result;
 }
 
+template <typename T>
+inline std::from_chars_result parse_fp_chars(const char* first, const char* last, T& out) {
+#if defined(__ANDROID__)
+  // NDK r27 libc++ only implements the integer from_chars overloads.
+  if (first == last || *first == '+' || *first == ' ' || (*first >= '\t' && *first <= '\r'))
+    return {first, std::errc::invalid_argument};
+
+  // The input can be a non-terminated view or one component of a vector.
+  const std::string text(first, last);
+  char* tail = nullptr;
+  const int saved_errno = errno;
+  errno = 0;
+  T value;
+  if constexpr (std::is_same_v<T, float>)
+    value = std::strtof(text.c_str(), &tail);
+  else
+    value = std::strtod(text.c_str(), &tail);
+  const int status = errno;
+  errno = saved_errno;
+  const auto count = tail - text.c_str();
+  if (!count) return {first, std::errc::invalid_argument};
+  if (status == ERANGE && (value == 0 || !std::isfinite(value)))
+    return {first + count, std::errc::result_out_of_range};
+  out = value;
+  return {first + count, std::errc{}};
+#else
+  return std::from_chars(first, last, out, std::chars_format::general);
+#endif
+}
+
 // floating_point_from_string
 template <typename T, typename PUN>
 inline T fpfs(const std::string_view value, bool force_hex) {
@@ -133,8 +167,7 @@ inline T fpfs(const std::string_view value, bool force_hex) {
     }
     std::memcpy(&result, &pun, sizeof(PUN));
   } else {
-    auto [p, error] = std::from_chars(range.data(), range.data() + range.size(), result,
-                                      std::chars_format::general);
+    auto [p, error] = parse_fp_chars(range.data(), range.data() + range.size(), result);
     // TODO(gibbed): do something more with errors?
     if (error != std::errc()) {
       assert_always();
@@ -253,7 +286,7 @@ inline vec128_t from_string<vec128_t>(const std::string_view value, bool force_h
         assert_always();
         return vec128_t();
       }
-      auto result = std::from_chars(p, end, v.f32[i], std::chars_format::general);
+      auto result = detail::parse_fp_chars(p, end, v.f32[i]);
       if (result.ec != std::errc()) {
         assert_always();
         return vec128_t();
