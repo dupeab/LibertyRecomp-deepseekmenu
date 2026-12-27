@@ -76,8 +76,10 @@ elseif(APPLE)
 elseif(UNIX)
     if(ANDROID)
         set(REXCORE_POSIX_FIBER fiber_android.cpp)
+        set(REXCORE_FILESYSTEM filesystem_android.cpp)
     else()
         set(REXCORE_POSIX_FIBER fiber_posix.cpp)
+        set(REXCORE_FILESYSTEM filesystem_posix.cpp)
     endif()
     target_sources(rexcore PRIVATE
         atomic_posix.cpp
@@ -85,7 +87,7 @@ elseif(UNIX)
         dbg_posix.cpp
         dynlib_posix.cpp
         exception_handler_posix.cpp
-        filesystem_posix.cpp
+        ${REXCORE_FILESYSTEM}
         ${REXCORE_POSIX_FIBER}
         mapped_memory_posix.cpp
         math_gcc.cpp
@@ -134,6 +136,8 @@ endif()
 
 if(APPLE)
     target_link_libraries(rexcore PRIVATE pthread)
+elseif(ANDROID)
+    target_link_libraries(rexcore PRIVATE dl log)
 elseif(UNIX)
     target_link_libraries(rexcore PRIVATE pthread rt dl)
 endif()

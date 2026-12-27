@@ -21,6 +21,9 @@
 #include <dirent.h>
 #include <libgen.h>
 #include <mutex>
+#include <atomic>
+#include <cstdlib>
+#include <strings.h>
 
 #include <android/log.h>
 #include <jni.h>
@@ -36,10 +39,6 @@
   __android_log_print(ANDROID_LOG_ERROR, REX_ANDROID_LOG_TAG, __VA_ARGS__)
 #define REX_ANDROID_LOGI(...) \
   __android_log_print(ANDROID_LOG_INFO, REX_ANDROID_LOG_TAG, __VA_ARGS__)
-
-// Provided by the host Android app (LibertyRecomp jni_glue.cpp). Returns
-// the JavaVM captured in JNI_OnLoad, or null in non-JVM builds.
-extern "C" JavaVM* rex_android_get_jvm();
 
 namespace rex {
 
@@ -61,6 +60,9 @@ std::filesystem::path to_path(const std::u16string_view source) {
 
 namespace {
 
+// Capture the process VM during the host JNI callback. The runtime
+// is a separate shared library and must not link back to its host.
+std::atomic<JavaVM*> g_filesystem_vm{nullptr};
 std::mutex g_android_paths_mutex;
 std::filesystem::path g_filesDir;
 std::filesystem::path g_cacheDir;
@@ -251,6 +253,10 @@ namespace platform {
 namespace android {
 
 void SetAndroidJavaContext(JNIEnv* env, jobject context) {
+  JavaVM* vm = nullptr;
+  if (env && env->GetJavaVM(&vm) == JNI_OK && vm) {
+    g_filesystem_vm.store(vm, std::memory_order_release);
+  }
   std::lock_guard<std::mutex> lock(g_android_paths_mutex);
 
   // Drop any previous global ref before replacing. Safe even with a null
@@ -392,7 +398,8 @@ class AndroidFileHandle : public FileHandle {
 };
 
 std::unique_ptr<FileHandle> FileHandle::OpenExisting(
-    const std::filesystem::path& path, uint32_t desired_access) {
+    const std::filesystem::path& path, uint32_t desired_access,
+    bool /*allow_share_delete*/) {
   int open_access = 0;
   if (desired_access & FileAccess::kGenericRead) open_access |= O_RDONLY;
   if (desired_access & FileAccess::kGenericWrite) open_access |= O_WRONLY;
@@ -467,7 +474,7 @@ std::vector<FileInfo> ListFiles(const std::filesystem::path& path) {
 //   - IsAndroidContentUri
 //   - OpenAndroidContentFileDescriptor
 // Adapted to:
-//   - use rex_android_get_jvm() for off-thread JNIEnv acquisition (Xenia
+//   - use the cached VM for off-thread JNIEnv acquisition (Xenia
 //     has GetAndroidThreadJniEnv() built into main_android.h)
 //   - read the Activity/Context global ref stashed by SetAndroidJavaContext
 // Lifecycle: AndroidInitialize() caches JNI globals; AndroidShutdown()
@@ -501,7 +508,7 @@ void AndroidInitialize() {
   std::lock_guard<std::mutex> lock(g_android_content_mutex);
   if (g_content_resolver_initialized) return;
 
-  JavaVM* vm = rex_android_get_jvm();
+  JavaVM* vm = g_filesystem_vm.load(std::memory_order_acquire);
   JniAttach att(vm);
   JNIEnv* env = att.env;
   if (!env) {
@@ -627,7 +634,7 @@ void AndroidInitialize() {
 
 void AndroidShutdown() {
   std::lock_guard<std::mutex> lock(g_android_content_mutex);
-  JavaVM* vm = rex_android_get_jvm();
+  JavaVM* vm = g_filesystem_vm.load(std::memory_order_acquire);
   JniAttach att(vm);
   ShutdownContentResolverLocked(att.env);
 }
@@ -650,7 +657,7 @@ int OpenAndroidContentFileDescriptor(const std::string_view uri,
     return -1;
   }
 
-  JavaVM* vm = rex_android_get_jvm();
+  JavaVM* vm = g_filesystem_vm.load(std::memory_order_acquire);
   JniAttach att(vm);
   JNIEnv* env = att.env;
   if (!env) return -1;
