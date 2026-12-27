@@ -116,3 +116,16 @@ if(REXGLUE_USE_VULKAN)
     )
     target_compile_definitions(rexruntime PUBLIC REX_HAS_VULKAN=1)
 endif()
+
+# Android's Bionic provides POSIX threads and clock functions in libc.
+# Some dependencies propagate Linux -lpthread and -lrt flags. Resolve
+# those names only for Android, without shipping additional shared objects.
+if(ANDROID)
+    set(_bionic_dir "${CMAKE_CURRENT_BINARY_DIR}/android-bionic-links")
+    file(MAKE_DIRECTORY "${_bionic_dir}")
+    foreach(_lib IN ITEMS pthread rt)
+        file(WRITE "${_bionic_dir}/lib${_lib}.a" "INPUT(-lc)\n")
+    endforeach()
+    target_link_directories(rexruntime BEFORE PUBLIC "$<BUILD_INTERFACE:${_bionic_dir}>")
+    unset(_bionic_dir)
+endif()
