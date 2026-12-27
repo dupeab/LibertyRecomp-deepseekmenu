@@ -33,7 +33,7 @@ REXCVAR_DEFINE_UINT32(rexcrt_heap_size_mb, 256, "crt", "Heap size in megabytes")
 // ---------------------------------------------------------------------------
 namespace {
 
-struct SizeHeader {
+struct alignas(O1HEAP_ALIGNMENT) SizeHeader {
   uint64_t requested_size;
   uint64_t reserved;  // padding to O1HEAP_ALIGNMENT
 };
@@ -151,12 +151,23 @@ uint32_t ReXHeap::Realloc(uint32_t guest_addr, uint32_t new_size, bool zero_new)
 
   auto* old_hdr = static_cast<SizeHeader*>(real_host);
   uint32_t old_size = static_cast<uint32_t>(old_hdr->requested_size);
-  void* new_ptr = o1heapReallocate(segment->heap, real_host, new_size + kHeaderSize);
+  // AllocLocked can grow segments_ and invalidate the segment pointer.
+  auto* old_heap = segment->heap;
+  void* new_ptr = nullptr;
+#if defined(O1HEAP_VERSION_MAJOR) && O1HEAP_VERSION_MAJOR >= 3
+  new_ptr = o1heapReallocate(old_heap, real_host, size_t(new_size) + kHeaderSize);
+#else
+  // The Android target links o1heap v2. Shrink in place, grow by copying.
+  if (new_size <= old_size) {
+    old_hdr->requested_size = new_size;
+    return guest_addr;
+  }
+#endif
   if (!new_ptr) {
     // Cross-segment fallback: allocate a fresh block, copy, then free old.
     uint32_t new_guest = AllocLocked(new_size, false);
     if (!new_guest) {
-      REXKRNL_WARN("rexcrt_RtlReAllocateHeap: o1heapReallocate({}) failed", new_size);
+      REXKRNL_WARN("rexcrt_RtlReAllocateHeap: resize to {} bytes failed", new_size);
       return 0;
     }
 
@@ -168,7 +179,7 @@ uint32_t ReXHeap::Realloc(uint32_t guest_addr, uint32_t new_size, bool zero_new)
       std::memset(static_cast<uint8_t*>(new_user_ptr) + old_size, 0, new_size - old_size);
     }
 
-    o1heapFree(segment->heap, real_host);
+    o1heapFree(old_heap, real_host);
     return new_guest;
   }
 
@@ -239,6 +250,8 @@ uint32_t ReXHeap::AllocLocked(uint32_t size, bool zero) {
     size = 1;
   }
 
+  if (size > UINT32_MAX - 3u * kHeaderSize)
+    return 0;
   const uint32_t alloc_size = size + kHeaderSize;
   auto try_allocate_in_segment = [&](HeapSegment& segment) -> uint32_t {
     void* ptr = o1heapAllocate(segment.heap, alloc_size);
