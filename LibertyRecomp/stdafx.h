@@ -32,6 +32,83 @@ using Microsoft::WRL::ComPtr;
 #include <ddspp.h>
 // RexGlue PPC types + gta4-recomp function declarations
 #include "../glue/rexglue-sdk-main/gta4-recomp/generated/gta4_init.h"
+// Compatibility with Liberty sources using the previous ReXGlue macro names.
+#ifndef PPC_MEMORY_SIZE
+#define PPC_MEMORY_SIZE REX_MEMORY_SIZE
+#endif
+#ifndef PPC_LOOKUP_FUNC
+#define PPC_LOOKUP_FUNC REX_LOOKUP_FUNC
+#endif
+#ifndef PPC_FUNC
+#define PPC_FUNC REX_FUNC
+#endif
+#ifndef PPC_CALL_FUNC
+#define PPC_CALL_FUNC REX_CALL_FUNC
+#endif
+#ifndef PPC_CALL_INDIRECT_FUNC
+#define PPC_CALL_INDIRECT_FUNC REX_CALL_INDIRECT_FUNC
+#endif
+#ifndef PPC_FUNC_PROLOGUE
+#define PPC_FUNC_PROLOGUE REX_FUNC_PROLOGUE
+#endif
+#ifndef PPC_THUNK_RESERVE_SIZE
+#define PPC_THUNK_RESERVE_SIZE REX_THUNK_RESERVE_SIZE
+#endif
+#ifndef PPC_LOAD_STRING
+#define PPC_LOAD_STRING REX_LOAD_STRING
+#endif
+#ifndef PPC_LOAD_U8
+#define PPC_LOAD_U8 REX_LOAD_U8
+#endif
+#ifndef PPC_LOAD_U16
+#define PPC_LOAD_U16 REX_LOAD_U16
+#endif
+#ifndef PPC_LOAD_U32
+#define PPC_LOAD_U32 REX_LOAD_U32
+#endif
+#ifndef PPC_LOAD_U64
+#define PPC_LOAD_U64 REX_LOAD_U64
+#endif
+#ifndef PPC_STORE_U8
+#define PPC_STORE_U8 REX_STORE_U8
+#endif
+#ifndef PPC_STORE_U16
+#define PPC_STORE_U16 REX_STORE_U16
+#endif
+#ifndef PPC_STORE_U32
+#define PPC_STORE_U32 REX_STORE_U32
+#endif
+#ifndef PPC_STORE_U64
+#define PPC_STORE_U64 REX_STORE_U64
+#endif
+#ifndef PPC_MM_LOAD_U8
+#define PPC_MM_LOAD_U8 REX_MM_LOAD_U8
+#endif
+#ifndef PPC_MM_LOAD_U16
+#define PPC_MM_LOAD_U16 REX_MM_LOAD_U16
+#endif
+#ifndef PPC_MM_LOAD_U32
+#define PPC_MM_LOAD_U32 REX_MM_LOAD_U32
+#endif
+#ifndef PPC_MM_LOAD_U64
+#define PPC_MM_LOAD_U64 REX_MM_LOAD_U64
+#endif
+#ifndef PPC_MM_STORE_U8
+#define PPC_MM_STORE_U8 REX_MM_STORE_U8
+#endif
+#ifndef PPC_MM_STORE_U16
+#define PPC_MM_STORE_U16 REX_MM_STORE_U16
+#endif
+#ifndef PPC_MM_STORE_U32
+#define PPC_MM_STORE_U32 REX_MM_STORE_U32
+#endif
+#ifndef PPC_MM_STORE_U64
+#define PPC_MM_STORE_U64 REX_MM_STORE_U64
+#endif
+#ifndef PPC_FUNC_IMPL
+#define PPC_FUNC_IMPL REX_EXTERN
+#endif
+
 #include <toml++/toml.hpp>
 #include <zstd.h>
 #include <stb_image.h>
