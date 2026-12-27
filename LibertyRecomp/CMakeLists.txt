@@ -76,6 +76,12 @@ function(BIN2C)
                 BYPRODUCTS "${BIN2C_ARGS_DEST_FILE}.h"
                 COMMENT "Generating binary header for ${BIN2C_ARGS_SOURCE_FILE}..."
             )
+        elseif(ANDROID AND NOT EXISTS "${CMAKE_SOURCE_DIR}/scripts/file_to_c.py")
+            # This Android checkout includes prebuilt resource pairs.
+            if(NOT EXISTS "${BIN2C_ARGS_DEST_FILE}.c" OR NOT EXISTS "${BIN2C_ARGS_DEST_FILE}.h")
+                message(FATAL_ERROR "Missing prebuilt .c/.h files for ${BIN2C_ARGS_DEST_FILE} and no scripts/file_to_c.py")
+            endif()
+            message(STATUS "Using checked-in Android resource: ${BIN2C_ARGS_DEST_FILE}.c")
         else()
             # Cross-compile: use Python fallback
             add_custom_command(OUTPUT "${BIN2C_ARGS_DEST_FILE}.c"
